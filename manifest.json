@@ -1,0 +1,15 @@
+{
+  "display_name": "记忆小本 Pro · Memory Engine v3",
+  "loading_order": 12,
+  "requires": [],
+  "optional": [],
+  "dependencies": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Memory Diary Pro",
+  "version": "3.0.0",
+  "homePage": "https://github.com/SillyTavern/SillyTavern",
+  "auto_update": false,
+  "minimum_client_version": "1.12.0",
+  "generate_interceptor": "stMemoryNotebookInterceptor"
+}

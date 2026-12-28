@@ -1662,16 +1662,52 @@ function buildMarkdownExport(mem) {
 // 10. Bootstrap
 // ---------------------------------------------------------------------------
 
-function initExtension() {
-  const ctx = getContextSafe();
-  if (!ctx) return;
+let extensionInitialized = false;
 
-  getSettings();
-  registerMessageFormatterHook();
-  registerMemoryMacro();
-  mountUI();
-  rebuildMemoryState();
-  updateFabDot();
+function mountExtensionsMenuBackup() {
+  try {
+    const menu = document.getElementById('extensionsMenu');
+    if (!menu || document.getElementById('mn-ext-menu-item')) return;
+    const item = document.createElement('div');
+    item.id = 'mn-ext-menu-item';
+    item.className = 'list-group-item flex-container flexGap5';
+    item.style.cursor = 'pointer';
+    item.innerHTML = `<span style="display:inline-flex;align-items:center;color:#d97762;">${DOODLES.bow}</span><span>打开记忆小本 Pro</span>`;
+    item.addEventListener('click', () => {
+      openDrawer();
+      const menuBtn = document.getElementById('extensionsMenuButton');
+      if (menuBtn && menu.style.display !== 'none') menuBtn.click();
+    });
+    menu.appendChild(item);
+  } catch (err) {
+    console.warn(`[${MODULE_NAME}] menu item mount skipped:`, err);
+  }
+}
+
+function initExtension() {
+  if (extensionInitialized) {
+    mountUI();
+    mountExtensionsMenuBackup();
+    rebuildMemoryState();
+    updateFabDot();
+    return;
+  }
+
+  const ctx = getContextSafe();
+  if (!ctx || !document.body) return;
+  extensionInitialized = true;
+
+  try { getSettings(); } catch (err) { console.warn(`[${MODULE_NAME}] getSettings failed:`, err); }
+  try { registerMessageFormatterHook(); } catch (err) { console.warn(`[${MODULE_NAME}] formatter hook failed:`, err); }
+  try { registerMemoryMacro(); } catch (err) { console.warn(`[${MODULE_NAME}] macro register failed:`, err); }
+  try { mountUI(); } catch (err) { console.error(`[${MODULE_NAME}] mountUI failed:`, err); }
+  try { mountExtensionsMenuBackup(); } catch (_) {}
+  try {
+    rebuildMemoryState();
+    updateFabDot();
+  } catch (err) {
+    console.warn(`[${MODULE_NAME}] initial rebuild failed:`, err);
+  }
 
   const { eventSource, event_types } = ctx;
   if (!eventSource || !event_types) return;
@@ -1686,39 +1722,61 @@ function initExtension() {
     if (uiState.isOpen) renderDrawer();
   };
 
-  eventSource.on(event_types.CHAT_CHANGED, () => {
-    uiState.hasUnread = false;
-    uiState.lastRecallMap.clear();
-    uiState.lastTraces = [];
-    refreshAll(false);
-    setTimeout(() => {
-      const mem = uiState.cachedMemory;
-      if (mem) {
-        for (const msgIdx of mem.perFloorSummary.keys()) attachMessageStamp(msgIdx);
-      }
-    }, 180);
-  });
+  if (event_types.APP_READY) {
+    eventSource.on(event_types.APP_READY, () => {
+      mountUI();
+      mountExtensionsMenuBackup();
+      refreshAll(false);
+    });
+  }
 
-  eventSource.on(event_types.MESSAGE_RECEIVED, () => refreshAll(true));
-  eventSource.on(event_types.MESSAGE_SWIPED, () => refreshAll(false));
-  eventSource.on(event_types.MESSAGE_EDITED, () => refreshAll(false));
-  eventSource.on(event_types.MESSAGE_DELETED, () => refreshAll(false));
+  if (event_types.CHAT_CHANGED) {
+    eventSource.on(event_types.CHAT_CHANGED, () => {
+      uiState.hasUnread = false;
+      uiState.lastRecallMap.clear();
+      uiState.lastTraces = [];
+      refreshAll(false);
+      setTimeout(() => {
+        const mem = uiState.cachedMemory;
+        if (mem) {
+          for (const msgIdx of mem.perFloorSummary.keys()) attachMessageStamp(msgIdx);
+        }
+      }, 180);
+    });
+  }
 
-  eventSource.on(event_types.CHARACTER_MESSAGE_RENDERED, (messageId) => {
-    rebuildMemoryState();
-    attachMessageStamp(messageId);
-  });
+  if (event_types.MESSAGE_RECEIVED) eventSource.on(event_types.MESSAGE_RECEIVED, () => refreshAll(true));
+  if (event_types.MESSAGE_SWIPED) eventSource.on(event_types.MESSAGE_SWIPED, () => refreshAll(false));
+  if (event_types.MESSAGE_EDITED) eventSource.on(event_types.MESSAGE_EDITED, () => refreshAll(false));
+  if (event_types.MESSAGE_DELETED) eventSource.on(event_types.MESSAGE_DELETED, () => refreshAll(false));
 
-  console.log(`[${MODULE_NAME}] 记忆小本 Pro v3 已就绪`);
+  if (event_types.CHARACTER_MESSAGE_RENDERED) {
+    eventSource.on(event_types.CHARACTER_MESSAGE_RENDERED, (messageId) => {
+      rebuildMemoryState();
+      attachMessageStamp(messageId);
+    });
+  }
+
+  console.log(`[${MODULE_NAME}] 记忆小本 Pro v3.0.1 已就绪`);
 }
 
 (function boot() {
-  const ctx = getContextSafe();
-  if (ctx?.eventSource && ctx?.event_types?.APP_READY) {
-    ctx.eventSource.on(ctx.event_types.APP_READY, initExtension);
-  } else if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(initExtension, 400));
+  let attempts = 0;
+  const tryBoot = () => {
+    attempts++;
+    const ctx = getContextSafe();
+    if (ctx && document.body) {
+      initExtension();
+      return;
+    }
+    if (attempts < 40) {
+      setTimeout(tryBoot, 250);
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', tryBoot, { once: true });
   } else {
-    setTimeout(initExtension, 400);
+    tryBoot();
   }
 })();

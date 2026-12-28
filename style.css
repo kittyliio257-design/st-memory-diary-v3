@@ -29,7 +29,7 @@
   position: fixed;
   right: 0;
   bottom: 92px;
-  z-index: 9990;
+  z-index: 20000;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -87,7 +87,7 @@
 #mn-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 9995;
+  z-index: 20005;
   background: rgba(38, 30, 26, 0.24);
   backdrop-filter: blur(2.5px);
   opacity: 0;
@@ -107,7 +107,7 @@
   bottom: 14px;
   width: 404px;
   max-width: calc(100vw - 24px);
-  z-index: 9998;
+  z-index: 20008;
   background: var(--md-cream);
   color: var(--md-ink);
   border-radius: 26px;

@@ -950,6 +950,8 @@ function mountUI() {
   const fab = document.createElement('button');
   fab.id = 'mn-fab';
   fab.type = 'button';
+  fab.setAttribute('aria-label', '打开记忆小本 Pro');
+  fab.style.cssText = 'position:fixed!important;right:0!important;bottom:140px!important;z-index:2147483000!important;display:inline-flex!important;align-items:center!important;gap:8px!important;padding:10px 14px 10px 12px!important;background:#fffdf9!important;color:#3b2e26!important;border:1.5px solid rgba(227,154,135,0.65)!important;border-right:none!important;border-radius:22px 0 0 22px!important;box-shadow:-4px 8px 24px rgba(68,48,36,0.18)!important;font-size:13px!important;font-weight:600!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;';
   fab.innerHTML = `
     <span class="mn-fab-dot"></span>
     <span class="mn-fab-charm">${DOODLES.bow}</span>
@@ -989,8 +991,8 @@ function mountUI() {
   `;
   document.body.appendChild(drawer);
 
-  drawer.querySelector('#mn-close-btn').addEventListener('click', closeDrawer);
-  drawer.querySelector('#mn-settings-btn').addEventListener('click', () => {
+  drawer.querySelector('#mn-close-btn')?.addEventListener('click', closeDrawer);
+  drawer.querySelector('#mn-settings-btn')?.addEventListener('click', () => {
     uiState.inSettings = !uiState.inSettings;
     uiState.addingKind = null;
     uiState.editingId = null;
@@ -1757,20 +1759,27 @@ function initExtension() {
     });
   }
 
-  console.log(`[${MODULE_NAME}] 记忆小本 Pro v3.0.1 已就绪`);
+  console.log(`[${MODULE_NAME}] 记忆小本 Pro v3.0.2 已就绪`);
 }
 
 (function boot() {
+  const ensureVisible = () => {
+    if (!document.body) return;
+    try { mountUI(); } catch (err) { console.error(`[${MODULE_NAME}] early mountUI failed:`, err); }
+    try { mountExtensionsMenuBackup(); } catch (_) {}
+  };
+
   let attempts = 0;
   const tryBoot = () => {
     attempts++;
+    ensureVisible();
     const ctx = getContextSafe();
     if (ctx && document.body) {
       initExtension();
       return;
     }
-    if (attempts < 40) {
-      setTimeout(tryBoot, 250);
+    if (attempts < 120) {
+      setTimeout(tryBoot, 300);
     }
   };
 
